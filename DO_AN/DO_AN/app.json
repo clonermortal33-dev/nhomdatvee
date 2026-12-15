@@ -1,0 +1,51 @@
+{
+  "expo": {
+    "name": "Huyco Travel",
+    "slug": "may-travel",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/maytravel-icon.png",
+    "scheme": "maytravel",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "com.maytravel.app"
+    },
+    "android": {
+      "package": "com.maytravel.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#087EB6",
+        "foregroundImage": "./assets/images/maytravel-foreground.png",
+        "monochromeImage": "./assets/images/maytravel-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "static",
+      "favicon": "./assets/images/maytravel-icon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#087EB6"
+        }
+      ],
+      "expo-secure-store",
+      "expo-font",
+      "expo-image",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Cho phép Huyco Travel truy cập album để chọn ảnh cho tour và dịch vụ."
+        }
+      ],
+      "expo-status-bar",
+      "expo-web-browser"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
