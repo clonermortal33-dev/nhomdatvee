@@ -69,6 +69,7 @@ export default function AdminScreen() {
               <Pressable onPress={() => router.push(flightsHref)} style={styles.menuItem} accessibilityRole="button"><Text style={styles.menuIcon}>✈</Text><Text style={styles.menuText}>Chuyến bay</Text></Pressable>
               <Pressable onPress={() => router.push('/tours')} style={styles.menuItem} accessibilityRole="button"><Text style={styles.menuIcon}>⌖</Text><Text style={styles.menuText}>Tour du lịch</Text></Pressable>
               <Pressable onPress={() => router.push('/admin-bookings')} style={styles.menuItem} accessibilityRole="button"><Text style={styles.menuIcon}>▣</Text><Text style={styles.menuText}>Đặt vé</Text></Pressable>
+              <Pressable onPress={() => router.push('/tour-bookings')} style={styles.menuItem} accessibilityRole="button"><Text style={styles.menuIcon}>✓</Text><Text style={styles.menuText}>Đơn tour</Text></Pressable>
               <Pressable onPress={() => router.push('/admin-vouchers')} style={styles.menuItem} accessibilityRole="button"><Text style={styles.menuIcon}>%</Text><Text style={styles.menuText}>Voucher</Text></Pressable>
             </View>
           ) : null}
@@ -127,6 +128,12 @@ export default function AdminScreen() {
                   <Text style={styles.cardTitle}>Đặt vé</Text>
                   <Text style={styles.cardDescription}>Xem thông tin đặt chỗ tài khoản và cập nhật trạng thái hủy.</Text>
                   <Text style={styles.cardAction}>Mở quản lý đặt vé  ›</Text>
+                </Pressable>
+                <Pressable onPress={() => router.push('/tour-bookings')} style={[styles.managementCard, responsive.isDesktop && styles.managementCardDesktop]} accessibilityRole="button">
+                  <View style={[styles.cardIcon, styles.tourIcon]}><Text style={[styles.cardGlyph, styles.tourGlyph]}>✓</Text></View>
+                  <Text style={styles.cardTitle}>Đơn đặt tour</Text>
+                  <Text style={styles.cardDescription}>Xem thông tin khách và duyệt hoặc hủy yêu cầu đặt tour.</Text>
+                  <Text style={styles.cardAction}>Mở quản lý đơn tour  ›</Text>
                 </Pressable>
                 <Pressable onPress={() => router.push('/admin-vouchers')} style={[styles.managementCard, responsive.isDesktop && styles.managementCardDesktop]} accessibilityRole="button">
                   <View style={[styles.cardIcon, styles.voucherIcon]}><Text style={[styles.cardGlyph, styles.voucherGlyph]}>%</Text></View>

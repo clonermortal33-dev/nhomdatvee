@@ -8,7 +8,7 @@ import { useResponsiveLayout } from '@/lib/use-responsive-layout';
 import { BackButton } from '@/components/back-button';
 
 const labels: [keyof FlightInput, string][] = [
-  ['id', 'Mã chuyến bay'], ['airline', 'Hãng bay'], ['airlineCode', 'Mã hãng'], ['from', 'Điểm đi'], ['fromCode', 'Mã sân bay đi'],
+  ['id', 'Mã chuyến bay'], ['airline', 'Tên hãng hiển thị trên thẻ'], ['airlineCode', 'Mã hãng (hiển thị trên logo)'], ['from', 'Điểm đi'], ['fromCode', 'Mã sân bay đi'],
   ['to', 'Điểm đến'], ['toCode', 'Mã sân bay đến'], ['departure', 'Giờ khởi hành (HH:mm)'], ['arrival', 'Giờ đến (HH:mm)'],
   ['duration', 'Thời lượng'], ['stops', 'Điểm dừng'], ['priceVnd', 'Giá vé (VND)'], ['seatsLeft', 'Số ghế còn'], ['baggage', 'Hành lý'], ['fare', 'Hạng vé'], ['color', 'Màu hãng (#RRGGBB)'], ['highlighted', 'Nhãn nổi bật (không bắt buộc)'],
 ];

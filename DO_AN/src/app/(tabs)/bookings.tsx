@@ -101,7 +101,7 @@ export default function BookingsScreen() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={[styles.page, { maxWidth: responsive.isDesktop ? 1080 : responsive.pageMaxWidth, paddingHorizontal: responsive.pagePadding }]} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <View><Text style={styles.kicker}>HUYCO TRAVEL</Text><Text style={styles.title}>Đặt chỗ của tôi</Text><Text style={styles.subtitle}>Quản lý vé máy bay, khách sạn và dịch vụ demo</Text></View>
+          <View><Text style={styles.kicker}>HUYCO TRAVEL</Text><Text style={styles.title}>Đặt chỗ của tôi</Text><Text style={styles.subtitle}>Quản lý vé máy bay, khách sạn và dịch vụ demo</Text><Pressable onPress={() => router.push('/tour-bookings')} accessibilityRole="button"><Text style={styles.tourOrdersLink}>Đơn tour của tôi  ›</Text></Pressable></View>
           <Pressable onPress={() => router.push('/home')} style={styles.newBooking}><Text style={styles.newBookingText}>＋ Khám phá</Text></Pressable>
         </View>
 
@@ -138,7 +138,7 @@ export default function BookingsScreen() {
                 <View style={styles.bookingTop}>
                   <View style={styles.airlineMark}><Text style={styles.airlineMarkText}>{booking.flight.airlineCode}</Text></View>
                   <View style={styles.airlineCopy}><Text style={styles.airlineName}>{booking.flight.airline}</Text><Text style={styles.bookingCode}>MÃ ĐẶT CHỖ · {booking.bookingCode}</Text></View>
-                  <View style={[styles.confirmedPill, booking.status === 'cancelled' && styles.cancelledPill]}><Text style={[styles.confirmedText, booking.status === 'cancelled' && styles.cancelledText]}>{booking.status === 'cancelled' ? 'ĐÃ HỦY' : 'ĐÃ LƯU'}</Text></View>
+                  <View style={[styles.confirmedPill, booking.status !== 'approved' && booking.status !== 'cancelled' && session && styles.pendingPill, booking.status === 'cancelled' && styles.cancelledPill]}><Text style={[styles.confirmedText, booking.status !== 'approved' && booking.status !== 'cancelled' && session && styles.pendingText, booking.status === 'cancelled' && styles.cancelledText]}>{booking.status === 'cancelled' ? 'ĐÃ HỦY' : booking.status === 'approved' ? 'ĐÃ DUYỆT' : session && (booking.status === 'pending_approval' || booking.status === 'demo_only') ? 'CHỜ DUYỆT' : 'ĐÃ LƯU'}</Text></View>
                 </View>
                 <View style={styles.routeRow}>
                   <View><Text style={styles.routeTime}>{booking.flight.departure}</Text><Text style={styles.routeCode}>{booking.flight.fromCode}</Text></View>
@@ -197,6 +197,7 @@ const styles = StyleSheet.create({
   kicker: { color: '#008FD3', fontSize: 8, letterSpacing: 1.3, fontWeight: '900' },
   title: { color: '#18334A', fontSize: 27, letterSpacing: -0.6, fontWeight: '900', marginTop: 4 },
   subtitle: { color: '#8394A2', fontSize: 10, marginTop: 5 },
+  tourOrdersLink: { color: '#008FD3', fontSize: 9, fontWeight: '900', marginTop: 7 },
   filterRow: { gap: 7, paddingBottom: 12 },
   filterChip: { borderWidth: 1, borderColor: '#E1E9EE', borderRadius: 16, backgroundColor: '#FFFFFF', paddingHorizontal: 10, paddingVertical: 7 },
   filterChipActive: { backgroundColor: '#E8F6FC', borderColor: '#B9E6F6' },
@@ -223,6 +224,8 @@ const styles = StyleSheet.create({
   bookingCode: { color: '#8999A5', fontSize: 8, marginTop: 3 },
   confirmedPill: { backgroundColor: '#E8F7EF', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 7 },
   confirmedText: { color: '#2C885D', fontSize: 7, fontWeight: '900', letterSpacing: 0.5 },
+  pendingPill: { backgroundColor: '#FFF1DD' },
+  pendingText: { color: '#A87521' },
   cancelledPill: { backgroundColor: '#FFF0EE' },
   cancelledText: { color: '#B6443C' },
   routeRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: '#EDF1F4' },

@@ -176,7 +176,7 @@ export type TicketBooking = {
   voucherCode?: string;
   totalVnd: number;
   paymentMethod?: 'card' | 'transfer';
-  status?: 'demo_only' | 'cancelled';
+  status?: 'pending_approval' | 'approved' | 'demo_only' | 'cancelled';
   createdAt: string;
 };
 

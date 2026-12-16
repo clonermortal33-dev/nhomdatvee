@@ -8,6 +8,7 @@ export type AppUser = {
   name: string;
   email: string;
   phone?: string;
+  avatarUrl?: string;
   role?: 'user' | 'admin';
 };
 

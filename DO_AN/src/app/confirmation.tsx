@@ -56,6 +56,7 @@ export default function ConfirmationScreen() {
   const booking = session
     ? accountBooking?.id === bookingId ? accountBooking : undefined
     : bookings.find((item) => item.id === bookingId);
+  const pendingApproval = Boolean(session && (booking?.status === 'pending_approval' || booking?.status === 'demo_only'));
 
   const removeBooking = async () => {
     try { await deleteAccountBooking(bookingId); router.replace('/bookings'); }
@@ -72,13 +73,13 @@ export default function ConfirmationScreen() {
         <BackButton fallback="/bookings" label="Quay lại" />
         <View style={styles.successMark}><Text style={styles.successGlyph}>✓</Text></View>
         <Text style={styles.kicker}>HUYCO TRAVEL · ĐẶT CHỖ MẪU</Text>
-        <Text style={styles.title}>{booking ? booking.status === 'cancelled' ? 'Đặt chỗ đã hủy' : 'Đã lưu hành trình!' : accountLoading ? 'Đang tải đặt chỗ…' : accountError ? 'Không tải được vé' : 'Không tìm thấy vé'}</Text>
-        <Text style={styles.subtitle}>{booking ? (session ? 'Đặt chỗ đã được lưu vào tài khoản của bạn.' : 'Thông tin đặt chỗ đã được lưu trên thiết bị này.') : accountLoading ? 'Đang lấy thông tin đặt chỗ từ tài khoản…' : accountError || 'Vé này chưa được tìm thấy.'}</Text>
+        <Text style={styles.title}>{booking ? booking.status === 'cancelled' ? 'Đặt chỗ đã hủy' : booking.status === 'approved' ? 'Đặt chỗ đã được duyệt' : pendingApproval ? 'Đơn đang chờ duyệt' : 'Đã lưu hành trình!' : accountLoading ? 'Đang tải đặt chỗ…' : accountError ? 'Không tải được vé' : 'Không tìm thấy vé'}</Text>
+        <Text style={styles.subtitle}>{booking ? pendingApproval ? 'Admin sẽ xem xét đơn đặt chỗ của bạn.' : session ? 'Đặt chỗ đã được lưu vào tài khoản của bạn.' : 'Thông tin đặt chỗ đã được lưu trên thiết bị này.' : accountLoading ? 'Đang lấy thông tin đặt chỗ từ tài khoản…' : accountError || 'Vé này chưa được tìm thấy.'}</Text>
 
         {booking ? (
           <>
           <View style={styles.ticket}>
-            <View style={styles.ticketHeader}><View><Text style={styles.ticketLabel}>MÃ ĐẶT CHỖ DEMO</Text><Text style={styles.bookingCode}>{booking.bookingCode}</Text></View><View style={[styles.demoBadge, booking.status === 'cancelled' && styles.cancelledBadge]}><Text style={[styles.demoBadgeText, booking.status === 'cancelled' && styles.cancelledBadgeText]}>{booking.status === 'cancelled' ? 'ĐÃ HỦY' : session ? 'LƯU TRONG TÀI KHOẢN' : 'BẢN DEMO'}</Text></View></View>
+            <View style={styles.ticketHeader}><View><Text style={styles.ticketLabel}>MÃ ĐẶT CHỖ DEMO</Text><Text style={styles.bookingCode}>{booking.bookingCode}</Text></View><View style={[styles.demoBadge, booking.status === 'approved' && styles.approvedBadge, booking.status === 'cancelled' && styles.cancelledBadge]}><Text style={[styles.demoBadgeText, booking.status === 'approved' && styles.approvedBadgeText, booking.status === 'cancelled' && styles.cancelledBadgeText]}>{booking.status === 'cancelled' ? 'ĐÃ HỦY' : booking.status === 'approved' ? 'ĐÃ DUYỆT' : pendingApproval ? 'CHỜ DUYỆT' : session ? 'LƯU TRONG TÀI KHOẢN' : 'BẢN DEMO'}</Text></View></View>
             <View style={styles.separator}><View style={styles.cutoutLeft} /><View style={styles.dash} /><View style={styles.cutoutRight} /></View>
             <View style={styles.route}>
               <View><Text style={styles.cityCode}>{booking.flight.fromCode}</Text><Text style={styles.cityName}>{booking.flight.from}</Text><Text style={styles.time}>{booking.flight.departure}</Text></View>
@@ -123,6 +124,8 @@ const styles = StyleSheet.create({
   bookingCode: { color: '#18334A', fontSize: 20, letterSpacing: 1.1, fontWeight: '900', marginTop: 4 },
   demoBadge: { backgroundColor: '#FFF1DD', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 6 },
   demoBadgeText: { color: '#A87521', fontSize: 7, fontWeight: '900' },
+  approvedBadge: { backgroundColor: '#E8F7EF' },
+  approvedBadgeText: { color: '#27835C' },
   cancelledBadge: { backgroundColor: '#FFF0EE' },
   cancelledBadgeText: { color: '#B6443C' },
   separator: { height: 1, marginHorizontal: 15, flexDirection: 'row', alignItems: 'center' },

@@ -255,6 +255,7 @@ const userSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true, maxlength: 80 },
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   phone: { type: String, default: "", trim: true, maxlength: 10 },
+  avatarImageId: { type: String, default: "", trim: true, maxlength: 24 },
   role: { type: String, enum: ["user", "admin"], default: "user", required: true },
   passwordSalt: { type: String, required: true, select: false },
   passwordHash: { type: String, required: true, select: false },
@@ -283,7 +284,7 @@ const bookingSchema = new mongoose.Schema({
   discountVnd: { type: Number, min: 0, default: 0 },
   voucherCode: { type: String, default: "", trim: true, uppercase: true, maxlength: 24 },
   totalVnd: { type: Number, required: true, min: 0 },
-  status: { type: String, enum: ["demo_only", "cancelled"], default: "demo_only" },
+  status: { type: String, enum: ["pending_approval", "approved", "demo_only", "cancelled"], default: "pending_approval" },
 }, { timestamps: true });
 
 const flightSchema = new mongoose.Schema({
@@ -316,6 +317,23 @@ const tourSchema = new mongoose.Schema({
     validate: { validator: Number.isInteger, message: "Giá tour phải là số nguyên VND." },
   },
   image: { type: String, required: true, trim: true, maxlength: 2048 },
+}, { timestamps: true });
+
+const tourBookingSchema = new mongoose.Schema({
+  customerId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
+  bookingCode: { type: String, required: true, unique: true },
+  tourId: { type: mongoose.Schema.Types.ObjectId, ref: "Tour", required: true },
+  tourName: { type: String, required: true, trim: true, maxlength: 120 },
+  location: { type: String, required: true, trim: true, maxlength: 120 },
+  tourType: { type: String, enum: ["domestic", "international"], required: true },
+  travelDate: { type: String, required: true },
+  guestCount: { type: Number, required: true, min: 1, max: 10000, validate: Number.isInteger },
+  contactName: { type: String, required: true, trim: true, minlength: 2, maxlength: 80 },
+  contactEmail: { type: String, required: true, lowercase: true, trim: true, maxlength: 160 },
+  contactPhone: { type: String, required: true, trim: true, maxlength: 10 },
+  pricePerGuestVnd: { type: Number, required: true, min: 0, max: 1000000000000, validate: Number.isInteger },
+  totalVnd: { type: Number, required: true, min: 0 },
+  status: { type: String, enum: ["pending_approval", "approved", "cancelled"], default: "pending_approval" },
 }, { timestamps: true });
 
 const catalogItemSchema = new mongoose.Schema({
@@ -414,6 +432,7 @@ const User = mongoose.model("User", userSchema);
 const Session = mongoose.model("Session", sessionSchema);
 const TicketBooking = mongoose.model("TicketBooking", bookingSchema);
 const Tour = mongoose.model("Tour", tourSchema);
+const TourBooking = mongoose.model("TourBooking", tourBookingSchema);
 const Flight = mongoose.model("Flight", flightSchema);
 const CatalogItem = mongoose.model("CatalogItem", catalogItemSchema);
 const Voucher = mongoose.model("Voucher", voucherSchema);
@@ -471,7 +490,14 @@ function safeEqual(left, right) {
 }
 
 function publicUser(user) {
-  return { id: String(user._id), name: user.name, email: user.email, phone: user.phone || "", role: user.role || "user" };
+  return {
+    id: String(user._id),
+    name: user.name,
+    email: user.email,
+    phone: user.phone || "",
+    avatarUrl: user.avatarImageId ? `/api/images/${user.avatarImageId}` : "",
+    role: user.role || "user",
+  };
 }
 
 function passwordDigest(password, salt) {
@@ -840,6 +866,67 @@ app.get("/api/tours/:id", async (req, res, next) => {
   }
 });
 
+app.post("/api/tour-bookings", requireAuth, requireJsonObject, async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.body.tourId)) return sendError(res, 400, "Mã tour không hợp lệ.");
+    const tour = await Tour.findById(req.body.tourId).lean();
+    if (!tour) return sendError(res, 404, "Không tìm thấy tour.");
+
+    const travelDate = req.body.travelDate;
+    const guestCount = Number(req.body.guestCount);
+    const contactName = typeof req.body.contactName === "string" ? req.body.contactName.trim() : "";
+    const contactEmail = typeof req.body.contactEmail === "string" ? req.body.contactEmail.trim().toLowerCase() : "";
+    const contactPhone = typeof req.body.contactPhone === "string" ? req.body.contactPhone.trim() : "";
+    if (!validDate(travelDate) || travelDate < todayInVietnam()) return sendError(res, 400, "Ngày khởi hành không hợp lệ hoặc đã qua.");
+    if (!Number.isInteger(guestCount) || guestCount < 1 || guestCount > 10000) return sendError(res, 400, "Số khách cần từ 1 đến 10.000.");
+    if (contactName.length < 2 || contactName.length > 80) return sendError(res, 400, "Họ tên cần từ 2 đến 80 ký tự.");
+    if (contactEmail.length > 160 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) return sendError(res, 400, "Email liên hệ chưa hợp lệ.");
+    if (!/^0\d{9}$/.test(contactPhone)) return sendError(res, 400, "Số điện thoại cần có 10 chữ số và bắt đầu bằng 0.");
+    const totalVnd = tour.price * guestCount;
+    if (!Number.isSafeInteger(totalVnd)) return sendError(res, 400, "Tổng giá tour vượt quá giới hạn tính toán an toàn.");
+
+    const booking = await TourBooking.create({
+      customerId: req.user._id,
+      bookingCode: "MTT" + crypto.randomBytes(4).toString("hex").toUpperCase(),
+      tourId: tour._id,
+      tourName: tour.name,
+      location: tour.location,
+      tourType: tour.tourType,
+      travelDate,
+      guestCount,
+      contactName,
+      contactEmail,
+      contactPhone,
+      pricePerGuestVnd: tour.price,
+      totalVnd,
+      status: "pending_approval",
+    });
+    res.status(201).json({ booking, demo: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get("/api/tour-bookings", requireAuth, async (req, res, next) => {
+  try {
+    const bookings = await TourBooking.find({ customerId: req.user._id }).sort({ createdAt: -1 }).limit(100).lean();
+    res.json({ bookings, demo: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get("/api/tour-bookings/:bookingId", requireAuth, async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.bookingId)) return sendError(res, 400, "Mã đặt tour không hợp lệ.");
+    const booking = await TourBooking.findOne({ _id: req.params.bookingId, customerId: req.user._id }).lean();
+    if (!booking) return sendError(res, 404, "Không tìm thấy đơn tour trong tài khoản.");
+    res.json({ booking, demo: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
 app.post("/api/tours", requireAuth, requireAdmin, requireJsonObject, async (req, res, next) => {
   try {
     const parsed = parseTourInput(req.body);
@@ -873,6 +960,26 @@ app.delete("/api/tours/:id", requireAuth, requireAdmin, async (req, res, next) =
   } catch (error) {
     next(error);
   }
+});
+
+app.post("/api/account/avatar", requireAuth, (req, res, next) => {
+  imageUpload.single("image")(req, res, (error) => {
+    if (error instanceof multer.MulterError) {
+      if (error.code === "LIMIT_FILE_SIZE") return sendError(res, 413, "Ảnh đại diện không được vượt quá 10 MB.");
+      return sendError(res, 400, "Không thể nhận ảnh đại diện đã chọn.");
+    }
+    if (error?.code === "UNSUPPORTED_IMAGE_TYPE") return sendError(res, 400, error.message);
+    if (error) return next(error);
+    if (!req.file) return sendError(res, 400, "Vui lòng chọn ảnh đại diện để tải lên.");
+    const filename = `${crypto.randomBytes(16).toString("hex")}${IMAGE_EXTENSIONS[req.file.mimetype]}`;
+    void storeImageBuffer(req.file.buffer, req.file.mimetype, filename)
+      .then(async (imagePath) => {
+        req.user.avatarImageId = imagePath.slice("/api/images/".length);
+        await req.user.save();
+        res.status(201).json({ user: publicUser(req.user) });
+      })
+      .catch(next);
+  });
 });
 
 app.post("/api/admin/images", requireAuth, requireAdmin, (req, res, next) => {
@@ -1072,16 +1179,69 @@ app.get("/api/admin/bookings", requireAuth, requireAdmin, async (_req, res, next
   }
 });
 
+app.get("/api/admin/tour-bookings", requireAuth, requireAdmin, async (_req, res, next) => {
+  try {
+    const bookings = await TourBooking.find()
+      .sort({ createdAt: -1 })
+      .limit(500)
+      .populate("customerId", "name email")
+      .lean();
+    res.json({
+      bookings: bookings.map(({ customerId, ...booking }) => ({
+        ...booking,
+        customerName: customerId?.name || "Tài khoản không còn tồn tại",
+        customerEmail: customerId?.email || "",
+      })),
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.patch("/api/admin/tour-bookings/:bookingId/status", requireAuth, requireAdmin, requireJsonObject, async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.bookingId)) return sendError(res, 400, "Mã đặt tour không hợp lệ.");
+    if (!["pending_approval", "approved", "cancelled"].includes(req.body.status)) return sendError(res, 400, "Trạng thái đặt tour không hợp lệ.");
+    const allowedCurrentStatuses = {
+      pending_approval: ["cancelled"],
+      approved: ["pending_approval"],
+      cancelled: ["pending_approval", "approved"],
+    };
+    const booking = await TourBooking.findOneAndUpdate(
+      { _id: req.params.bookingId, status: { $in: allowedCurrentStatuses[req.body.status] } },
+      { status: req.body.status },
+      { returnDocument: "after", runValidators: true },
+    );
+    if (!booking) {
+      const exists = await TourBooking.exists({ _id: req.params.bookingId });
+      if (!exists) return sendError(res, 404, "Không tìm thấy đơn đặt tour.");
+      return sendError(res, 409, "Trạng thái đặt tour vừa thay đổi. Hãy tải lại danh sách.");
+    }
+    res.json({ booking });
+  } catch (error) {
+    next(error);
+  }
+});
+
 app.patch("/api/admin/bookings/:bookingId/status", requireAuth, requireAdmin, requireJsonObject, async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.bookingId)) return sendError(res, 400, "Mã đặt chỗ không hợp lệ.");
-    if (!["demo_only", "cancelled"].includes(req.body.status)) return sendError(res, 400, "Trạng thái đặt chỗ không hợp lệ.");
-    const booking = await TicketBooking.findByIdAndUpdate(
-      req.params.bookingId,
+    if (!["pending_approval", "approved", "cancelled"].includes(req.body.status)) return sendError(res, 400, "Trạng thái đặt chỗ không hợp lệ.");
+    const allowedCurrentStatuses = {
+      pending_approval: ["cancelled"],
+      approved: ["pending_approval", "demo_only"],
+      cancelled: ["pending_approval", "demo_only", "approved"],
+    };
+    const booking = await TicketBooking.findOneAndUpdate(
+      { _id: req.params.bookingId, status: { $in: allowedCurrentStatuses[req.body.status] } },
       { status: req.body.status },
       { new: true, runValidators: true },
     );
-    if (!booking) return sendError(res, 404, "Không tìm thấy đặt chỗ.");
+    if (!booking) {
+      const exists = await TicketBooking.exists({ _id: req.params.bookingId });
+      if (!exists) return sendError(res, 404, "Không tìm thấy đặt chỗ.");
+      return sendError(res, 409, "Trạng thái đặt chỗ vừa thay đổi. Hãy tải lại danh sách.");
+    }
     res.json({ booking });
   } catch (error) {
     next(error);
@@ -1360,7 +1520,7 @@ app.post("/api/bookings", requireAuth, requireJsonObject, async (req, res, next)
       discountVnd,
       voucherCode,
       totalVnd,
-      status: "demo_only",
+      status: "pending_approval",
     });
     claimedVoucherId = null;
     res.status(201).json({ booking, demo: true });

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 
@@ -29,12 +29,31 @@ export default function FlightCatalogScreen() {
   const [error, setError] = useState('');
   const [search, setSearch] = useState(Array.isArray(params.search) ? params.search[0] || '' : params.search || '');
   const [departureDate, setDepartureDate] = useState(localDate(new Date()));
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [calendarMonth, setCalendarMonth] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
   const [passengers, setPassengers] = useState(1);
+  const [passengerInput, setPassengerInput] = useState('1');
   const [cabin, setCabin] = useState<'Phổ thông' | 'Thương gia'>('Phổ thông');
+  const [selectedAirlines, setSelectedAirlines] = useState<string[]>([]);
   const [sortMode, setSortMode] = useState<SortMode>('recommended');
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [deletingId, setDeletingId] = useState('');
   const today = localDate(new Date());
+  const airlineOptions = useMemo(() => [...new Set(flights.map((flight) => flight.airline))].sort((a, b) => a.localeCompare(b, 'vi')), [flights]);
+  const calendarYear = calendarMonth.getFullYear();
+  const calendarMonthIndex = calendarMonth.getMonth();
+  const firstWeekday = (new Date(calendarYear, calendarMonthIndex, 1).getDay() + 6) % 7;
+  const daysInMonth = new Date(calendarYear, calendarMonthIndex + 1, 0).getDate();
+  const calendarCells: (number | null)[] = [
+    ...Array.from({ length: firstWeekday }, () => null),
+    ...Array.from({ length: daysInMonth }, (_, index) => index + 1),
+  ];
+  const todayDate = new Date(`${today}T12:00:00`);
+  const previousMonthDisabled = calendarYear < todayDate.getFullYear()
+    || (calendarYear === todayDate.getFullYear() && calendarMonthIndex <= todayDate.getMonth());
 
   useEffect(() => {
     let active = true;
@@ -57,12 +76,36 @@ export default function FlightCatalogScreen() {
   const visibleFlights = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
     const filtered = flights.filter((flight) =>
-      !query || `${flight.airline} ${flight.id} ${flight.from} ${flight.to} ${flight.fromCode} ${flight.toCode}`.toLocaleLowerCase().includes(query),
+      (!query || `${flight.airline} ${flight.id} ${flight.from} ${flight.to} ${flight.fromCode} ${flight.toCode}`.toLocaleLowerCase().includes(query))
+      && (!selectedAirlines.length || selectedAirlines.includes(flight.airline)),
     );
     if (sortMode === 'price') return [...filtered].sort((a, b) => a.priceVnd - b.priceVnd);
     if (sortMode === 'departure') return [...filtered].sort((a, b) => a.departure.localeCompare(b.departure));
     return filtered;
-  }, [flights, search, sortMode]);
+  }, [flights, search, selectedAirlines, sortMode]);
+
+  const openDatePicker = () => {
+    const currentDate = new Date(`${departureDate}T12:00:00`);
+    setCalendarMonth(new Date(currentDate.getFullYear(), currentDate.getMonth(), 1));
+    setCalendarOpen(true);
+  };
+
+  const toggleAirline = (airline: string) => {
+    setSelectedAirlines((current) => current.includes(airline)
+      ? current.filter((value) => value !== airline)
+      : [...current, airline]);
+  };
+
+  const updatePassengerCount = (value: number) => {
+    const next = Math.max(1, Math.min(9, value));
+    setPassengers(next);
+    setPassengerInput(String(next));
+  };
+
+  const normalizePassengerInput = () => {
+    const parsed = Number(passengerInput);
+    updatePassengerCount(Number.isInteger(parsed) ? parsed : passengers);
+  };
 
   const openDetails = (flight: Flight) => router.push({
     pathname: '/flight-detail',
@@ -117,10 +160,11 @@ export default function FlightCatalogScreen() {
 
         <View style={styles.options}>
           <View style={styles.optionRow}>
-            <View>
+            <Pressable onPress={openDatePicker} accessibilityRole="button" accessibilityLabel={`Chọn ngày khởi hành, hiện tại ${formatTravelDate(departureDate)}`} style={styles.dateField}>
               <Text style={styles.optionLabel}>NGÀY KHỞI HÀNH</Text>
               <Text style={styles.date}>{formatTravelDate(departureDate)}</Text>
-            </View>
+              <Text style={styles.dateHint}>Chạm để chọn ngày</Text>
+            </Pressable>
             <View style={styles.dateActions}>
               <Pressable disabled={departureDate <= today} onPress={() => setDepartureDate((value) => shiftDate(value, -1))} style={[styles.dateButton, departureDate <= today && styles.disabled]} accessibilityRole="button" accessibilityLabel="Ngày trước"><Text style={styles.dateGlyph}>‹</Text></Pressable>
               <Pressable onPress={() => setDepartureDate((value) => shiftDate(value, 1))} style={styles.dateButton} accessibilityRole="button" accessibilityLabel="Ngày sau"><Text style={styles.dateGlyph}>›</Text></Pressable>
@@ -129,9 +173,22 @@ export default function FlightCatalogScreen() {
           <View style={styles.optionRow}>
             <View><Text style={styles.optionLabel}>HÀNH KHÁCH</Text><Text style={styles.optionValue}>{passengers} người lớn</Text></View>
             <View style={styles.passengerControl}>
-              <Pressable disabled={passengers <= 1} onPress={() => setPassengers((value) => Math.max(1, value - 1))} style={[styles.stepButton, passengers <= 1 && styles.disabled]} accessibilityRole="button" accessibilityLabel="Giảm số hành khách"><Text style={styles.dateGlyph}>−</Text></Pressable>
-              <Text style={styles.passengerCount}>{passengers}</Text>
-              <Pressable disabled={passengers >= 9} onPress={() => setPassengers((value) => Math.min(9, value + 1))} style={[styles.stepButton, passengers >= 9 && styles.disabled]} accessibilityRole="button" accessibilityLabel="Tăng số hành khách"><Text style={styles.dateGlyph}>＋</Text></Pressable>
+              <Pressable disabled={passengers <= 1} onPress={() => updatePassengerCount(passengers - 1)} style={[styles.stepButton, passengers <= 1 && styles.disabled]} accessibilityRole="button" accessibilityLabel="Giảm số hành khách"><Text style={styles.dateGlyph}>−</Text></Pressable>
+              <TextInput
+                value={passengerInput}
+                onChangeText={(value) => {
+                  const digits = value.replace(/\D/g, '').slice(0, 1);
+                  setPassengerInput(digits);
+                  if (digits && Number(digits) >= 1) setPassengers(Number(digits));
+                }}
+                onBlur={normalizePassengerInput}
+                keyboardType="number-pad"
+                maxLength={1}
+                selectTextOnFocus
+                style={styles.passengerInput}
+                accessibilityLabel="Số hành khách, từ 1 đến 9"
+              />
+              <Pressable disabled={passengers >= 9} onPress={() => updatePassengerCount(passengers + 1)} style={[styles.stepButton, passengers >= 9 && styles.disabled]} accessibilityRole="button" accessibilityLabel="Tăng số hành khách"><Text style={styles.dateGlyph}>＋</Text></Pressable>
             </View>
           </View>
           <View style={styles.cabinOptions}>
@@ -144,6 +201,25 @@ export default function FlightCatalogScreen() {
         </View>
 
         <TextInput value={search} onChangeText={setSearch} placeholder="Tìm hãng bay, thành phố hoặc mã sân bay" placeholderTextColor="#91A0AA" style={styles.search} accessibilityLabel="Lọc chuyến bay" />
+
+        {airlineOptions.length ? (
+          <View style={styles.airlineFilter}>
+            <Text style={styles.filterLabel}>CHỌN HÃNG BAY</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.airlineChips}>
+              <Pressable onPress={() => setSelectedAirlines([])} style={[styles.airlineChip, !selectedAirlines.length && styles.airlineChipActive]}>
+                <Text style={[styles.airlineChipText, !selectedAirlines.length && styles.airlineChipTextActive]}>Tất cả</Text>
+              </Pressable>
+              {airlineOptions.map((airline) => {
+                const active = selectedAirlines.includes(airline);
+                return (
+                  <Pressable key={airline} onPress={() => toggleAirline(airline)} style={[styles.airlineChip, active && styles.airlineChipActive]} accessibilityRole="button" accessibilityState={{ selected: active }}>
+                    <Text style={[styles.airlineChipText, active && styles.airlineChipTextActive]}>{airline}</Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        ) : null}
 
         <View style={styles.sortRow}>
           <Text style={styles.count}>{loading ? 'Đang tải…' : `${visibleFlights.length} chuyến bay`}</Text>
@@ -197,6 +273,33 @@ export default function FlightCatalogScreen() {
         )}
         <Text style={styles.disclaimer}>Lịch bay và giá là dữ liệu mẫu, chưa phải thông tin bán vé trực tiếp.</Text>
       </ScrollView>
+      <Modal visible={calendarOpen} transparent animationType="fade" onRequestClose={() => setCalendarOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <Pressable style={styles.modalDismiss} onPress={() => setCalendarOpen(false)} accessibilityRole="button" accessibilityLabel="Đóng lịch" />
+          <View style={styles.calendarModal}>
+            <View style={styles.calendarHeader}>
+              <Pressable disabled={previousMonthDisabled} onPress={() => setCalendarMonth((month) => new Date(month.getFullYear(), month.getMonth() - 1, 1))} style={[styles.monthButton, previousMonthDisabled && styles.disabled]} accessibilityRole="button" accessibilityLabel="Tháng trước"><Text style={styles.monthGlyph}>‹</Text></Pressable>
+              <Text style={styles.monthTitle}>{calendarMonth.toLocaleDateString('vi-VN', { month: 'long', year: 'numeric' })}</Text>
+              <Pressable onPress={() => setCalendarMonth((month) => new Date(month.getFullYear(), month.getMonth() + 1, 1))} style={styles.monthButton} accessibilityRole="button" accessibilityLabel="Tháng sau"><Text style={styles.monthGlyph}>›</Text></Pressable>
+            </View>
+            <View style={styles.calendarGrid}>
+              {['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((day) => <Text key={day} style={styles.weekday}>{day}</Text>)}
+              {calendarCells.map((day, index) => {
+                if (!day) return <View key={`empty-${index}`} style={styles.calendarCell} />;
+                const dateValue = `${calendarYear}-${String(calendarMonthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const disabled = dateValue < today;
+                const selected = dateValue === departureDate;
+                return (
+                  <Pressable key={dateValue} disabled={disabled} onPress={() => { setDepartureDate(dateValue); setCalendarOpen(false); }} style={[styles.calendarCell, styles.calendarDay, selected && styles.calendarDaySelected, disabled && styles.calendarDayDisabled]} accessibilityRole="button" accessibilityState={{ selected, disabled }} accessibilityLabel={`${day} tháng ${calendarMonthIndex + 1} năm ${calendarYear}`}>
+                    <Text style={[styles.calendarDayText, selected && styles.calendarDayTextSelected, disabled && styles.calendarDayTextDisabled]}>{day}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Pressable onPress={() => setCalendarOpen(false)} style={styles.calendarCancel}><Text style={styles.calendarCancelText}>Đóng</Text></Pressable>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -217,13 +320,22 @@ const styles = StyleSheet.create({
   optionRow: { minHeight: 45, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#EDF1F4', paddingVertical: 6 },
   optionLabel: { color: '#8193A3', fontSize: 7, letterSpacing: 0.5, fontWeight: '900' },
   date: { color: '#18334A', fontSize: 11, fontWeight: '900', marginTop: 3 },
+  dateField: { flex: 1, paddingVertical: 5 },
+  dateHint: { color: '#008FD3', fontSize: 7, marginTop: 3 },
+  airlineFilter: { marginBottom: 10 },
+  filterLabel: { color: '#8193A3', fontSize: 7, letterSpacing: 0.5, fontWeight: '900', marginBottom: 6 },
+  airlineChips: { gap: 7 },
+  airlineChip: { borderWidth: 1, borderColor: '#DCE7EF', backgroundColor: '#FFFFFF', borderRadius: 15, paddingHorizontal: 10, paddingVertical: 7 },
+  airlineChipActive: { backgroundColor: '#E6F6FC', borderColor: '#A9DDF1' },
+  airlineChipText: { color: '#748898', fontSize: 8, fontWeight: '800' },
+  airlineChipTextActive: { color: '#0083C0' },
   optionValue: { color: '#18334A', fontSize: 9, fontWeight: '800', marginTop: 3 },
   dateActions: { flexDirection: 'row', gap: 7 },
   dateButton: { width: 31, height: 31, borderRadius: 9, backgroundColor: '#EAF6FC', alignItems: 'center', justifyContent: 'center' },
   stepButton: { width: 29, height: 29, borderRadius: 9, backgroundColor: '#EAF6FC', alignItems: 'center', justifyContent: 'center' },
   dateGlyph: { color: '#008FD3', fontSize: 17, fontWeight: '900' },
   passengerControl: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  passengerCount: { color: '#18334A', fontSize: 11, fontWeight: '900' },
+  passengerInput: { width: 36, height: 32, borderWidth: 1, borderColor: '#DCE7EE', borderRadius: 9, color: '#18334A', fontSize: 11, fontWeight: '900', textAlign: 'center', paddingHorizontal: 2, paddingVertical: 0 },
   cabinOptions: { flexDirection: 'row', gap: 7, paddingTop: 9 },
   cabin: { borderWidth: 1, borderColor: '#E1E9EE', borderRadius: 9, paddingHorizontal: 11, paddingVertical: 7 },
   cabinActive: { backgroundColor: '#EAF6FC', borderColor: '#B9E6F6' },
@@ -272,4 +384,22 @@ const styles = StyleSheet.create({
   retry: { backgroundColor: '#EAF6FC', borderRadius: 9, paddingHorizontal: 14, paddingVertical: 8 },
   retryText: { color: '#008FD3', fontSize: 9, fontWeight: '900' },
   disclaimer: { color: '#8797A3', fontSize: 8, lineHeight: 13, textAlign: 'center', marginTop: 8 },
+  modalBackdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(17, 35, 49, 0.45)', padding: 18 },
+  modalDismiss: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+  calendarModal: { width: '100%', maxWidth: 360, borderRadius: 18, backgroundColor: '#FFFFFF', padding: 16 },
+  calendarHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
+  monthButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 11, backgroundColor: '#EAF7FC' },
+  monthGlyph: { color: '#008FD3', fontSize: 22, fontWeight: '900', marginTop: -2 },
+  monthTitle: { color: '#18334A', fontSize: 13, fontWeight: '900', textTransform: 'capitalize' },
+  calendarGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+  calendarCell: { width: '14.2857%', height: 40, alignItems: 'center', justifyContent: 'center' },
+  weekday: { width: '14.2857%', textAlign: 'center', color: '#8193A3', fontSize: 8, fontWeight: '900', paddingVertical: 8 },
+  calendarDay: { borderRadius: 11 },
+  calendarDaySelected: { backgroundColor: '#008FD3' },
+  calendarDayDisabled: { opacity: 0.45 },
+  calendarDayText: { color: '#314F63', fontSize: 10, fontWeight: '800' },
+  calendarDayTextSelected: { color: '#FFFFFF' },
+  calendarDayTextDisabled: { color: '#AAB5BC' },
+  calendarCancel: { alignSelf: 'flex-end', paddingHorizontal: 12, paddingVertical: 9, marginTop: 6 },
+  calendarCancelText: { color: '#008FD3', fontSize: 10, fontWeight: '900' },
 });

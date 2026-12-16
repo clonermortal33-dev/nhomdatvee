@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 
-import { apiRequest, type AppSession, setSession, useAppSession, useSessionReady } from '@/lib/auth';
+import { apiRequest, resolveApiAssetUrl, type AppSession, setSession, useAppSession, useSessionReady } from '@/lib/auth';
+import { uploadAccountAvatar } from '@/lib/image-upload';
 import { cleanVietnamesePhoneInput, isVietnamesePhoneNumber } from '@/lib/phone';
 import { useResponsiveLayout } from '@/lib/use-responsive-layout';
 
@@ -23,6 +25,7 @@ export default function AccountScreen() {
   const [notice, setNotice] = useState('');
   const [noticeIsError, setNoticeIsError] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [avatarUploading, setAvatarUploading] = useState(false);
 
   const showError = (message: string) => {
     setNotice(message);
@@ -61,6 +64,44 @@ export default function AccountScreen() {
     await setSession(null);
     setNotice('Bạn đã đăng xuất.');
     setNoticeIsError(false);
+  };
+
+  const chooseAvatar = async () => {
+    if (!session || avatarUploading) return;
+    setNotice('');
+    setNoticeIsError(false);
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        showError('Hãy cấp quyền truy cập album ảnh để chọn ảnh đại diện.');
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+      if (result.canceled) return;
+      const asset = result.assets[0];
+      if (!asset) {
+        showError('Không đọc được ảnh đã chọn. Vui lòng thử lại.');
+        return;
+      }
+      if (asset.fileSize != null && asset.fileSize > 10 * 1024 * 1024) {
+        showError('Ảnh đại diện không được vượt quá 10 MB.');
+        return;
+      }
+
+      setAvatarUploading(true);
+      const avatarUrl = await uploadAccountAvatar(asset);
+      await setSession({ ...session, user: { ...session.user, avatarUrl } });
+      setNotice('Đã cập nhật ảnh đại diện.');
+    } catch (error) {
+      showError(error instanceof Error ? error.message : 'Không thể cập nhật ảnh đại diện.');
+    } finally {
+      setAvatarUploading(false);
+    }
   };
 
   const openMemberTool = (tool: string) => router.push({ pathname: '/member-tools', params: { tool } });
@@ -104,8 +145,13 @@ export default function AccountScreen() {
           ) : (
             <>
               <View style={styles.profileCard}>
-                <View style={styles.avatar}><Text style={styles.avatarText}>{session.user.name.slice(0, 1).toUpperCase()}</Text></View>
-                <View style={styles.profileCopy}><Text style={styles.profileName}>{session.user.name}</Text><Text style={styles.profileEmail}>{session.user.email}</Text></View>
+                <Pressable disabled={avatarUploading} onPress={() => { void chooseAvatar(); }} style={styles.avatar} accessibilityRole="button" accessibilityLabel="Đổi ảnh đại diện">
+                  {session.user.avatarUrl
+                    ? <Image source={{ uri: resolveApiAssetUrl(session.user.avatarUrl) }} style={styles.avatarImage} />
+                    : <Text style={styles.avatarText}>{session.user.name.slice(0, 1).toUpperCase()}</Text>}
+                  <View style={styles.avatarEditBadge}>{avatarUploading ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Text style={styles.avatarEditGlyph}>✎</Text>}</View>
+                </Pressable>
+                <View style={styles.profileCopy}><Text style={styles.profileName}>{session.user.name}</Text><Text style={styles.profileEmail}>{session.user.email}</Text><Text style={styles.profileAvatarHint}>Nhấn ảnh để đổi avatar</Text></View>
                 <View style={styles.memberBadge}><Text style={styles.memberBadgeText}>{session.user.role === 'admin' ? 'ADMIN' : 'THÀNH VIÊN'}</Text></View>
               </View>
               <Pressable onPress={() => router.push({ pathname: '/profile', params: { reauth: '1' } })} style={styles.switchAccount} accessibilityRole="button">
@@ -195,10 +241,14 @@ const styles = StyleSheet.create({
   formHint: { color: '#92A0AA', fontSize: 8, lineHeight: 13, textAlign: 'center', marginTop: 9 },
   profileCard: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 13, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E5EDF2' },
   avatar: { width: 45, height: 45, borderRadius: 16, backgroundColor: '#DFF3FA', alignItems: 'center', justifyContent: 'center' },
+  avatarImage: { width: '100%', height: '100%', borderRadius: 16 },
+  avatarEditBadge: { position: 'absolute', right: -3, bottom: -3, width: 18, height: 18, borderRadius: 7, backgroundColor: '#008FD3', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#FFFFFF' },
+  avatarEditGlyph: { color: '#FFFFFF', fontSize: 10, fontWeight: '900' },
   avatarText: { color: '#0087C7', fontSize: 19, fontWeight: '900' },
   profileCopy: { flex: 1 },
   profileName: { color: '#18334A', fontSize: 13, fontWeight: '900' },
   profileEmail: { color: '#8495A1', fontSize: 9, marginTop: 4 },
+  profileAvatarHint: { color: '#0087C7', fontSize: 8, marginTop: 4 },
   memberCard: { backgroundColor: '#AD7B4A', borderRadius: 16, padding: 13, marginTop: 11 },
   memberTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   memberEyebrow: { color: '#F7E5D2', fontSize: 7, letterSpacing: 0.6, fontWeight: '900' },

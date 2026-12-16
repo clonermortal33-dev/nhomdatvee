@@ -54,6 +54,9 @@ export default function RootLayout() {
         <Stack.Screen name="member-tools" />
         <Stack.Screen name="tours" />
         <Stack.Screen name="tour-detail" />
+        <Stack.Screen name="tour-booking" />
+        <Stack.Screen name="tour-bookings" />
+        <Stack.Screen name="tour-booking-detail" />
         <Stack.Screen name="add-tour" />
         <Stack.Screen name="add-flight" />
         <Stack.Screen name="edit-booking" />

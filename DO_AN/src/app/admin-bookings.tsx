@@ -46,17 +46,16 @@ export default function AdminBookingsScreen() {
     }
   };
 
-  const confirmStatusChange = (booking: AdminBooking) => {
-    const nextStatus: AdminBookingStatus = booking.status === 'cancelled' ? 'demo_only' : 'cancelled';
-    const action = nextStatus === 'cancelled' ? 'hủy' : 'khôi phục';
-    const confirm = () => { void changeStatus(booking, nextStatus); };
+  const confirmStatusChange = (booking: AdminBooking, status: AdminBookingStatus) => {
+    const action = status === 'approved' ? 'duyệt' : status === 'cancelled' ? 'hủy' : 'khôi phục';
+    const confirm = () => { void changeStatus(booking, status); };
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
       if (window.confirm(`Bạn có muốn ${action} đặt chỗ ${booking.bookingCode}?`)) confirm();
       return;
     }
     Alert.alert('Cập nhật đặt chỗ', `Bạn có muốn ${action} đặt chỗ ${booking.bookingCode}?`, [
       { text: 'Để sau', style: 'cancel' },
-      { text: nextStatus === 'cancelled' ? 'Hủy đặt chỗ' : 'Khôi phục', onPress: confirm },
+      { text: status === 'approved' ? 'Duyệt đơn' : status === 'cancelled' ? 'Hủy đặt chỗ' : 'Khôi phục', onPress: confirm },
     ]);
   };
 
@@ -73,7 +72,7 @@ export default function AdminBookingsScreen() {
           <Pressable onPress={() => { void loadBookings(); }} style={styles.refreshButton} accessibilityRole="button"><Text style={styles.refreshText}>Làm mới</Text></Pressable>
         </View>
 
-        <View style={styles.info}><Text style={styles.infoIcon}>ⓘ</Text><Text style={styles.infoText}>Đây là đặt chỗ demo đã lưu trên máy chủ. Vé khách lưu cục bộ trên thiết bị không xuất hiện trong danh sách quản trị.</Text></View>
+        <View style={styles.info}><Text style={styles.infoIcon}>ⓘ</Text><Text style={styles.infoText}>Đơn đặt chỗ tài khoản mới sẽ ở trạng thái chờ duyệt. Duyệt tại đây để cập nhật trạng thái cho khách. Đây vẫn là dữ liệu demo, không phải vé hãng bay.</Text></View>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {loading ? (
           <View style={styles.state}><ActivityIndicator color={BLUE} /><Text style={styles.stateText}>Đang tải đặt chỗ…</Text></View>
@@ -86,8 +85,8 @@ export default function AdminBookingsScreen() {
                   <Text style={styles.customerName}>{booking.customerName}</Text>
                   <Text style={styles.customerEmail}>{booking.customerEmail || booking.passengerEmail}</Text>
                 </View>
-                <View style={[styles.statusBadge, booking.status === 'cancelled' && styles.cancelledBadge]}>
-                  <Text style={[styles.statusText, booking.status === 'cancelled' && styles.cancelledText]}>{booking.status === 'cancelled' ? 'ĐÃ HỦY' : 'ĐẶT CHỖ DEMO'}</Text>
+                <View style={[styles.statusBadge, booking.status !== 'approved' && booking.status !== 'cancelled' && styles.pendingBadge, booking.status === 'cancelled' && styles.cancelledBadge]}>
+                  <Text style={[styles.statusText, booking.status !== 'approved' && booking.status !== 'cancelled' && styles.pendingText, booking.status === 'cancelled' && styles.cancelledText]}>{booking.status === 'cancelled' ? 'ĐÃ HỦY' : booking.status === 'approved' ? 'ĐÃ DUYỆT' : 'CHỜ DUYỆT'}</Text>
                 </View>
               </View>
 
@@ -106,9 +105,24 @@ export default function AdminBookingsScreen() {
               </View>
               <View style={styles.bookingFooter}>
                 <Text style={styles.total}>{formatVnd(booking.totalVnd)}</Text>
-                <Pressable disabled={updatingId === booking.id} onPress={() => confirmStatusChange(booking)} style={[styles.statusButton, booking.status === 'cancelled' && styles.restoreButton, updatingId === booking.id && styles.disabled]} accessibilityRole="button">
-                  <Text style={[styles.statusButtonText, booking.status === 'cancelled' && styles.restoreText]}>{updatingId === booking.id ? 'Đang lưu…' : booking.status === 'cancelled' ? 'Khôi phục' : 'Hủy đặt chỗ'}</Text>
-                </Pressable>
+                <View style={styles.bookingActions}>
+                  {booking.status === 'cancelled' ? (
+                    <Pressable disabled={updatingId === booking.id} onPress={() => confirmStatusChange(booking, 'pending_approval')} style={[styles.statusButton, styles.restoreButton, updatingId === booking.id && styles.disabled]} accessibilityRole="button">
+                      <Text style={[styles.statusButtonText, styles.restoreText]}>{updatingId === booking.id ? 'Đang lưu…' : 'Khôi phục'}</Text>
+                    </Pressable>
+                  ) : (
+                    <>
+                      {booking.status !== 'approved' ? (
+                        <Pressable disabled={updatingId === booking.id} onPress={() => confirmStatusChange(booking, 'approved')} style={[styles.statusButton, styles.approveButton, updatingId === booking.id && styles.disabled]} accessibilityRole="button">
+                          <Text style={[styles.statusButtonText, styles.approveText]}>{updatingId === booking.id ? 'Đang lưu…' : 'Duyệt đơn'}</Text>
+                        </Pressable>
+                      ) : null}
+                      <Pressable disabled={updatingId === booking.id} onPress={() => confirmStatusChange(booking, 'cancelled')} style={[styles.statusButton, updatingId === booking.id && styles.disabled]} accessibilityRole="button">
+                        <Text style={styles.statusButtonText}>{updatingId === booking.id ? 'Đang lưu…' : 'Hủy đơn'}</Text>
+                      </Pressable>
+                    </>
+                  )}
+                </View>
               </View>
             </View>
           ))
@@ -144,8 +158,10 @@ const styles = StyleSheet.create({
   customerName: { color: '#526B7D', fontSize: 9, fontWeight: '800', marginTop: 4 },
   customerEmail: { color: '#8797A3', fontSize: 8, marginTop: 2 },
   statusBadge: { backgroundColor: '#E8F7EF', borderRadius: 7, paddingHorizontal: 7, paddingVertical: 5 },
+  pendingBadge: { backgroundColor: '#FFF1DD' },
   cancelledBadge: { backgroundColor: '#FFF0EE' },
   statusText: { color: '#27835C', fontSize: 7, fontWeight: '900' },
+  pendingText: { color: '#A87521' },
   cancelledText: { color: '#B6443C' },
   route: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#EDF1F4' },
   routeCode: { color: INK, fontSize: 14, fontWeight: '900' },
@@ -160,9 +176,12 @@ const styles = StyleSheet.create({
   detail: { color: '#718595', fontSize: 8, lineHeight: 12 },
   voucher: { color: '#27835C', fontSize: 8, fontWeight: '800' },
   bookingFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 10 },
+  bookingActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   total: { color: '#E26C35', fontSize: 12, fontWeight: '900' },
   statusButton: { borderWidth: 1, borderColor: '#F2C8C4', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7 },
   statusButtonText: { color: '#B6443C', fontSize: 8, fontWeight: '900' },
+  approveButton: { borderColor: '#C7EAD7', backgroundColor: '#F0FAF4' },
+  approveText: { color: '#27835C' },
   restoreButton: { borderColor: '#CFE7F2' },
   restoreText: { color: BLUE },
   disabled: { opacity: 0.55 },

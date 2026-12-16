@@ -1,7 +1,7 @@
 import { apiRequest } from './auth';
 import type { TicketBooking } from './travel-data';
 
-export type AdminBookingStatus = 'demo_only' | 'cancelled';
+export type AdminBookingStatus = 'pending_approval' | 'approved' | 'demo_only' | 'cancelled';
 
 export type AdminBooking = TicketBooking & {
   customerName: string;

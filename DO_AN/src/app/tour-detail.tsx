@@ -71,9 +71,12 @@ export default function TourDetailScreen() {
             </View>
             <View style={styles.noticeCard}>
               <Text style={styles.noticeTitle}>Thông tin đặt tour</Text>
-              <Text style={styles.muted}>Giá và lịch trình được quản lý bởi admin. Vui lòng liên hệ tư vấn để xác nhận ngày khởi hành, dịch vụ đi kèm và giá cuối cùng.</Text>
-              <Pressable onPress={() => router.push('/support')} style={styles.primaryButton} accessibilityRole="button">
-                <Text style={styles.primaryText}>Liên hệ tư vấn</Text>
+              <Text style={styles.muted}>Chọn ngày khởi hành và số khách để gửi yêu cầu. Admin sẽ xác nhận đơn; đây là đặt tour demo, chưa thu tiền.</Text>
+              <Pressable onPress={() => router.push({ pathname: '/tour-booking', params: { id: tour.id } })} style={styles.primaryButton} accessibilityRole="button">
+                <Text style={styles.primaryText}>Đặt tour</Text>
+              </Pressable>
+              <Pressable onPress={() => router.push('/support')} style={styles.secondaryButton} accessibilityRole="button">
+                <Text style={styles.secondaryText}>Liên hệ tư vấn</Text>
               </Pressable>
             </View>
             <ServiceReviews serviceId={`tour-${tour.id}`} serviceType="tour" />
@@ -111,6 +114,8 @@ const styles = StyleSheet.create({
   muted: { color: '#8193A3', fontSize: 10, lineHeight: 16, textAlign: 'center' },
   primaryButton: { minHeight: 42, alignItems: 'center', justifyContent: 'center', marginTop: 12, borderRadius: 12, backgroundColor: BLUE, paddingHorizontal: 16 },
   primaryText: { color: '#FFFFFF', fontSize: 10, fontWeight: '900' },
+  secondaryButton: { minHeight: 40, alignItems: 'center', justifyContent: 'center', marginTop: 8, borderRadius: 12, borderWidth: 1, borderColor: '#CFE7F2', paddingHorizontal: 16 },
+  secondaryText: { color: BLUE, fontSize: 10, fontWeight: '900' },
   state: { minHeight: 220, alignItems: 'center', justifyContent: 'center', gap: 9, padding: 20, borderRadius: 18, backgroundColor: '#FFFFFF' },
   stateTitle: { color: INK, fontSize: 15, fontWeight: '900' },
 });
