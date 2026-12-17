@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-labelledby="title description">
+  <title id="title">Sơ đồ chức năng Huyco Travel</title>
+  <desc id="description">Bốn nhóm tính năng: khám phá, đặt chỗ, tài khoản và quản trị.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f2f8fc"/>
+      <stop offset="1" stop-color="#e4f3fb"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#0788c5"/>
+      <stop offset="1" stop-color="#075f9b"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="420" rx="28" fill="url(#background)"/>
+  <circle cx="1100" cy="50" r="140" fill="#d2ebf8"/>
+  <circle cx="70" cy="390" r="130" fill="#d9eef9"/>
+  <text x="64" y="82" fill="#123452" font-family="Segoe UI, Arial, sans-serif" font-size="34" font-weight="700">Huyco Travel</text>
+  <text x="64" y="116" fill="#52728a" font-family="Segoe UI, Arial, sans-serif" font-size="17">Một ứng dụng để khám phá và quản lý hành trình</text>
+
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <rect x="64" y="154" width="250" height="202" rx="20" fill="#fff"/>
+    <rect x="64" y="154" width="250" height="10" rx="5" fill="url(#accent)"/>
+    <circle cx="101" cy="203" r="21" fill="#e0f3fc"/>
+    <text x="101" y="211" text-anchor="middle" fill="#087db5" font-size="25" font-weight="700">✈</text>
+    <text x="88" y="251" fill="#123452" font-size="20" font-weight="700">Khám phá</text>
+    <text x="88" y="282" fill="#52728a" font-size="15">Chuyến bay · tour</text>
+    <text x="88" y="307" fill="#52728a" font-size="15">Khách sạn · dịch vụ</text>
+    <text x="88" y="332" fill="#52728a" font-size="15">Điểm đến · ưu đãi</text>
+
+    <rect x="344" y="154" width="250" height="202" rx="20" fill="#fff"/>
+    <rect x="344" y="154" width="250" height="10" rx="5" fill="url(#accent)"/>
+    <circle cx="381" cy="203" r="21" fill="#e0f3fc"/>
+    <text x="381" y="210" text-anchor="middle" fill="#087db5" font-size="23" font-weight="700">✓</text>
+    <text x="368" y="251" fill="#123452" font-size="20" font-weight="700">Đặt chỗ</text>
+    <text x="368" y="282" fill="#52728a" font-size="15">Thông tin hành khách</text>
+    <text x="368" y="307" fill="#52728a" font-size="15">Mã đặt chỗ</text>
+    <text x="368" y="332" fill="#52728a" font-size="15">Theo dõi trạng thái</text>
+
+    <rect x="624" y="154" width="250" height="202" rx="20" fill="#fff"/>
+    <rect x="624" y="154" width="250" height="10" rx="5" fill="url(#accent)"/>
+    <circle cx="661" cy="203" r="21" fill="#e0f3fc"/>
+    <text x="661" y="210" text-anchor="middle" fill="#087db5" font-size="23" font-weight="700">♡</text>
+    <text x="648" y="251" fill="#123452" font-size="20" font-weight="700">Tài khoản</text>
+    <text x="648" y="282" fill="#52728a" font-size="15">Hồ sơ cá nhân</text>
+    <text x="648" y="307" fill="#52728a" font-size="15">Danh sách đã lưu</text>
+    <text x="648" y="332" fill="#52728a" font-size="15">Đánh giá dịch vụ</text>
+
+    <rect x="904" y="154" width="232" height="202" rx="20" fill="#fff"/>
+    <rect x="904" y="154" width="232" height="10" rx="5" fill="url(#accent)"/>
+    <circle cx="941" cy="203" r="21" fill="#e0f3fc"/>
+    <text x="941" y="210" text-anchor="middle" fill="#087db5" font-size="23" font-weight="700">⚙</text>
+    <text x="928" y="251" fill="#123452" font-size="20" font-weight="700">Quản trị</text>
+    <text x="928" y="282" fill="#52728a" font-size="15">Quản lý nội dung</text>
+    <text x="928" y="307" fill="#52728a" font-size="15">Duyệt yêu cầu demo</text>
+    <text x="928" y="332" fill="#52728a" font-size="15">Dành cho admin</text>
+  </g>
+</svg>
