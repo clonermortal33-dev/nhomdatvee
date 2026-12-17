@@ -88,32 +88,6 @@ Mở `DO_AN/.env`, bỏ dấu `#` ở dòng `EXPO_PUBLIC_API_URL` và đặt đ�
 2. Tại terminal backend, chạy `npm run admin:grant` và nhập email của tài khoản.
 3. Đăng xuất rồi đăng nhập lại trong app.
 
-## Ảnh chụp màn hình
-
-Để thêm ảnh giao diện thật vào README:
-
-1. Chạy ứng dụng theo hướng dẫn trên và mở màn hình muốn giới thiệu.
-2. Trên Windows, nhấn `Win + Shift + S` để chụp màn hình.
-3. Tạo thư mục `docs/screenshots`, lưu ảnh vào đó, ví dụ `docs/screenshots/home.png`.
-4. Thêm ảnh vào README bằng Markdown:
-
-   ```markdown
-   ![Màn hình khám phá Huyco Travel](docs/screenshots/home.png)
-   ```
-
-Sau khi thêm ảnh hoặc sửa README, đẩy thay đổi lên GitHub:
-
-```powershell
-git add README.md docs
-git commit -m "docs: update project README"
-git push
-```
-
-## Lưu ý về dữ liệu
-
-Chuyến bay, giá và thông tin đặt chỗ trong dự án là dữ liệu minh họa. App chưa kết nối hãng hàng không/nhà cung cấp thật và không thu hoặc xử lý thanh toán thật. Các yêu cầu đặt chỗ demo không xác nhận chỗ với nhà cung cấp.
-
-Không đưa `BACKEND/.env` hoặc `DO_AN/.env` lên GitHub; chỉ chia sẻ các file `.env.example`.
 
 ## Công nghệ
 
